@@ -26,13 +26,14 @@ class OrderModelAdapter extends TypeAdapter<OrderModel> {
       createdAt: fields[9] as DateTime,
       updatedAt: fields[10] as DateTime?,
       pixPaymentId: fields[11] as String?,
+      stockItemsJson: fields[12] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, OrderModel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(13)
       ..writeByte(0)..write(obj.id)
       ..writeByte(1)..write(obj.userId)
       ..writeByte(2)..write(obj.customerName)
@@ -44,7 +45,8 @@ class OrderModelAdapter extends TypeAdapter<OrderModel> {
       ..writeByte(8)..write(obj.notes)
       ..writeByte(9)..write(obj.createdAt)
       ..writeByte(10)..write(obj.updatedAt)
-      ..writeByte(11)..write(obj.pixPaymentId);
+      ..writeByte(11)..write(obj.pixPaymentId)
+      ..writeByte(12)..write(obj.stockItemsJson);
   }
 
   @override

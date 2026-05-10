@@ -18,6 +18,7 @@ class OrderModel extends HiveObject {
   @HiveField(9) final DateTime createdAt;
   @HiveField(10) final DateTime? updatedAt;
   @HiveField(11) final String? pixPaymentId;
+  @HiveField(12) final String? stockItemsJson;
 
   OrderModel({
     required this.id,
@@ -32,6 +33,7 @@ class OrderModel extends HiveObject {
     required this.createdAt,
     this.updatedAt,
     this.pixPaymentId,
+    this.stockItemsJson,
   });
 
   factory OrderModel.fromFirestore(DocumentSnapshot doc) {
@@ -51,6 +53,7 @@ class OrderModel extends HiveObject {
           ? (data['updatedAt'] as Timestamp).toDate()
           : null,
       pixPaymentId: data['pixPaymentId'],
+      stockItemsJson: data['stockItemsJson'],
     );
   }
 
@@ -66,6 +69,7 @@ class OrderModel extends HiveObject {
         'createdAt': Timestamp.fromDate(createdAt),
         'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
         'pixPaymentId': pixPaymentId,
+        'stockItemsJson': stockItemsJson,
       };
 
   factory OrderModel.fromEntity(OrderEntity entity) => OrderModel(
@@ -81,6 +85,7 @@ class OrderModel extends HiveObject {
         createdAt: entity.createdAt,
         updatedAt: entity.updatedAt,
         pixPaymentId: entity.pixPaymentId,
+        stockItemsJson: OrderStockItem.listToJson(entity.stockItems),
       );
 
   OrderEntity toEntity() => OrderEntity(
@@ -102,5 +107,6 @@ class OrderModel extends HiveObject {
         createdAt: createdAt,
         updatedAt: updatedAt,
         pixPaymentId: pixPaymentId,
+        stockItems: OrderStockItem.listFromJson(stockItemsJson),
       );
 }

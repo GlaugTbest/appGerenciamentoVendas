@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum PaymentMethod { pix, cash, card, other }
 
 enum PaymentStatus { pending, paid, cancelled }
@@ -23,6 +25,52 @@ extension PaymentStatusExt on PaymentStatus {
   }
 }
 
+// Item de estoque vinculado a um pedido
+class OrderStockItem {
+  final String productId;
+  final String productName;
+  final String emoji;
+  final int quantity;
+
+  const OrderStockItem({
+    required this.productId,
+    required this.productName,
+    required this.emoji,
+    required this.quantity,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'productId': productId,
+        'productName': productName,
+        'emoji': emoji,
+        'quantity': quantity,
+      };
+
+  factory OrderStockItem.fromJson(Map<String, dynamic> json) => OrderStockItem(
+        productId: json['productId'] as String,
+        productName: json['productName'] as String,
+        emoji: (json['emoji'] as String?) ?? '📦',
+        quantity: (json['quantity'] as int?) ?? 0,
+      );
+
+  static List<OrderStockItem> listFromJson(String? json) {
+    if (json == null || json.isEmpty) return [];
+    try {
+      final list = jsonDecode(json) as List<dynamic>;
+      return list
+          .map((e) => OrderStockItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static String? listToJson(List<OrderStockItem>? items) {
+    if (items == null || items.isEmpty) return null;
+    return jsonEncode(items.map((e) => e.toJson()).toList());
+  }
+}
+
 class OrderEntity {
   final String id;
   final String userId;
@@ -36,6 +84,7 @@ class OrderEntity {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final String? pixPaymentId;
+  final List<OrderStockItem>? stockItems;
 
   const OrderEntity({
     required this.id,
@@ -50,6 +99,7 @@ class OrderEntity {
     required this.createdAt,
     this.updatedAt,
     this.pixPaymentId,
+    this.stockItems,
   });
 
   OrderEntity copyWith({
@@ -62,6 +112,7 @@ class OrderEntity {
     String? notes,
     DateTime? updatedAt,
     String? pixPaymentId,
+    List<OrderStockItem>? stockItems,
   }) {
     return OrderEntity(
       id: id,
@@ -76,6 +127,7 @@ class OrderEntity {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       pixPaymentId: pixPaymentId ?? this.pixPaymentId,
+      stockItems: stockItems ?? this.stockItems,
     );
   }
 }

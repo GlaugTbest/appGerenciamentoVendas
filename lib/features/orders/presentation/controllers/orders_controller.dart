@@ -7,6 +7,7 @@ import '../../domain/entities/order_entity.dart';
 import '../../domain/repositories/orders_repository.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../../../stock/presentation/controllers/stock_controller.dart';
 
 class OrdersController extends AsyncNotifier<List<OrderEntity>> {
   late OrdersRepository _repository;
@@ -27,6 +28,7 @@ class OrdersController extends AsyncNotifier<List<OrderEntity>> {
     required PaymentMethod paymentMethod,
     String? notes,
     double? customPrice,
+    List<OrderStockItem>? stockItems,
   }) async {
     final user = ref.read(currentUserProvider);
     if (user == null) return 'Usuário não autenticado';
@@ -44,6 +46,7 @@ class OrdersController extends AsyncNotifier<List<OrderEntity>> {
       paymentStatus: PaymentStatus.pending,
       notes: notes,
       createdAt: DateTime.now(),
+      stockItems: stockItems,
     );
 
     final result = await _repository.createOrder(order);
@@ -51,6 +54,25 @@ class OrdersController extends AsyncNotifier<List<OrderEntity>> {
 
     final current = state.valueOrNull ?? [];
     state = AsyncData([result.data!, ...current]);
+
+    // Subtract sold quantities from active stock session
+    if (stockItems != null && stockItems.isNotEmpty) {
+      final session = ref.read(stockSessionProvider).valueOrNull;
+      if (session != null && session.isActive && session.isToday) {
+        final notifier = ref.read(stockSessionProvider.notifier);
+        for (final item in stockItems) {
+          final idx = session.entries
+              .indexWhere((e) => e.productId == item.productId);
+          if (idx >= 0) {
+            final entry = session.entries[idx];
+            final newQty =
+                (entry.currentQuantity - item.quantity).clamp(0, 9999);
+            await notifier.updateEntryQuantity(entry.id, newQty);
+          }
+        }
+      }
+    }
+
     return null;
   }
 

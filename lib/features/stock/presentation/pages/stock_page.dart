@@ -90,20 +90,21 @@ class StockPage extends ConsumerWidget {
   void _confirmCloseDay(BuildContext context, WidgetRef ref) {
     showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      useRootNavigator: false,
+      builder: (dialogCtx) => AlertDialog(
         title: const Text('Encerrar dia?'),
         content: const Text(
           'O estoque de hoje será fechado. Você poderá ver o resumo mas não poderá mais editar as quantidades.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(dialogCtx).pop(),
             child: const Text('Cancelar'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.of(dialogCtx).pop();
               await ref.read(stockSessionProvider.notifier).closeDay();
             },
             child: const Text('Encerrar'),
