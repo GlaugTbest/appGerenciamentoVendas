@@ -16,6 +16,11 @@ abstract class AppConstants {
   static const String expensesBox = 'expenses_box';
   static const String settingsBox = 'settings_box';
 
+  // Stock (SharedPreferences keys)
+  static const String stockCatalogKey = 'stock_catalog_v1';
+  static const String stockSessionsKey = 'stock_sessions_v1';
+  static const int stockLowThreshold = 10;
+
   // Defaults
   static const double defaultBrigadeiroPrice = 5.0;
   static const int animationDurationMs = 300;

@@ -8,6 +8,9 @@ import '../../../../core/utils/formatters.dart';
 import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/controllers/orders_controller.dart';
 import '../../../expenses/presentation/controllers/expenses_controller.dart';
+import '../../../stock/domain/entities/stock_entry_entity.dart';
+import '../../../stock/domain/entities/stock_session_entity.dart';
+import '../../../stock/presentation/controllers/stock_controller.dart';
 import '../../domain/entities/dashboard_summary_entity.dart';
 import '../controllers/dashboard_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -21,6 +24,9 @@ class DashboardPage extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final recentOrders =
         ref.watch(ordersControllerProvider).valueOrNull?.take(5).toList() ?? [];
+
+    final stockSession = ref.watch(stockSessionProvider).valueOrNull;
+    final stockAlerts = ref.watch(stockAlertCountProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -38,6 +44,42 @@ class DashboardPage extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (stockAlerts > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    onPressed: () => context.go('/stock'),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    tooltip: 'Estoque',
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: const BoxDecoration(
+                        color: AppColors.warning,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '$stockAlerts',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           IconButton(
             onPressed: () => context.push('/settings'),
             icon: const Icon(Icons.settings_outlined),
@@ -54,6 +96,8 @@ class DashboardPage extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _SummaryGrid(summary: summary),
+            const SizedBox(height: 20),
+            _StockOverviewSection(session: stockSession),
             const SizedBox(height: 20),
             _WeeklyChart(points: summary.weeklyChart),
             const SizedBox(height: 20),
@@ -359,6 +403,227 @@ class _RecentOrders extends StatelessWidget {
     );
   }
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// Stock overview section for dashboard
+// ────────────────────────────────────────────────────────────────────────────
+
+class _StockOverviewSection extends StatelessWidget {
+  final StockSessionEntity? session;
+  const _StockOverviewSection({this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasSession = session != null && session!.isToday;
+    final isActive = hasSession && session!.isActive;
+    final hasAlerts = hasSession && session!.alertCount > 0;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardTheme.color,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: hasAlerts
+              ? AppColors.warning.withValues(alpha: 0.4)
+              : AppColors.divider,
+          width: hasAlerts ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          // Header
+          InkWell(
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(16)),
+            onTap: () => GoRouter.of(context).go('/stock'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.inventory_2_outlined,
+                        size: 18, color: AppColors.secondary),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Estoque de Hoje',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        if (isActive)
+                          Text(
+                            '${session!.entries.length} produto(s) • ${session!.totalItems} und.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                    color: AppColors.textSecondary),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (hasAlerts)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 12, color: AppColors.warning),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${session!.alertCount}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.warning,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded,
+                      color: AppColors.textHint, size: 20),
+                ],
+              ),
+            ),
+          ),
+          // Content
+          if (!hasSession) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: _StartDayButton(),
+            ),
+          ] else if (isActive && session!.entries.isNotEmpty) ...[
+            const Divider(height: 1),
+            ...session!.entries.take(3).map(
+                  (e) => _StockEntryRow(entry: e),
+                ),
+            if (session!.entries.length > 3)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(
+                  '+ ${session!.entries.length - 3} produto(s)',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ] else if (!isActive && hasSession) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline,
+                      size: 16, color: AppColors.textSecondary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Dia encerrado',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StartDayButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () => GoRouter.of(context).go('/stock'),
+        icon: const Icon(Icons.wb_sunny_outlined, size: 18),
+        label: const Text('Iniciar Dia'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StockEntryRow extends StatelessWidget {
+  final StockEntryEntity entry;
+  const _StockEntryRow({required this.entry});
+
+  Color get _dotColor {
+    if (entry.isEmpty) return AppColors.error;
+    if (entry.isLow) return AppColors.warning;
+    return AppColors.success;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          Text(entry.emoji, style: const TextStyle(fontSize: 18)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              entry.productName,
+              style: Theme.of(context).textTheme.bodyMedium,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (entry.isLow || entry.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(right: 4),
+              child: Icon(Icons.warning_amber_rounded,
+                  size: 14, color: AppColors.warning),
+            ),
+          Text(
+            '${entry.currentQuantity} und.',
+            style: TextStyle(
+              fontSize: 13,
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w600,
+              color: _dotColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
 
 class _OrderTile extends StatelessWidget {
   final OrderEntity order;
