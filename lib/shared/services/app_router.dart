@@ -14,6 +14,7 @@ import '../../features/orders/presentation/pages/orders_list_page.dart';
 import '../../features/pix/presentation/pages/pix_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/stock/presentation/pages/stock_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -68,6 +69,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/reports',
             builder: (_, _) => const ReportsPage(),
           ),
+          GoRoute(
+            path: '/stock',
+            builder: (_, _) => const StockPage(),
+          ),
         ],
       ),
       GoRoute(
@@ -114,22 +119,30 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _currentIndex = 0;
-
   static const _routes = [
     '/dashboard',
     '/orders',
+    '/stock',
     '/expenses',
     '/reports',
   ];
 
+  int _indexFromLocation(String location) {
+    for (int i = 0; i < _routes.length; i++) {
+      if (location.startsWith(_routes[i])) return i;
+    }
+    return 0;
+  }
+
   void _onTap(BuildContext context, int index) {
-    setState(() => _currentIndex = index);
     context.go(_routes[index]);
   }
 
   @override
   Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).uri.path;
+    final currentIndex = _indexFromLocation(location);
+
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: Container(
@@ -142,7 +155,7 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
         child: BottomNavigationBar(
-          currentIndex: _currentIndex,
+          currentIndex: currentIndex,
           onTap: (i) => _onTap(context, i),
           items: const [
             BottomNavigationBarItem(
@@ -154,6 +167,11 @@ class _AppShellState extends State<AppShell> {
               icon: Icon(Icons.receipt_long_outlined),
               activeIcon: Icon(Icons.receipt_long_rounded),
               label: 'Pedidos',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.inventory_2_outlined),
+              activeIcon: Icon(Icons.inventory_2_rounded),
+              label: 'Estoque',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.shopping_cart_outlined),
