@@ -24,7 +24,7 @@ class StockPage extends ConsumerWidget {
         actions: [
           sessionAsync.when(
             data: (session) {
-              if (session != null && session.isActive && session.isToday) {
+              if (session != null && session.isActive) {
                 return PopupMenuButton<String>(
                   icon: const Icon(Icons.more_vert),
                   onSelected: (value) {
@@ -75,11 +75,8 @@ class StockPage extends ConsumerWidget {
           child: Text('Erro ao carregar estoque: $e'),
         ),
         data: (session) {
-          if (session == null || !session.isToday) {
+          if (session == null) {
             return _NoSessionView(lastSession: ref.watch(lastSessionProvider));
-          }
-          if (!session.isActive) {
-            return _ClosedSessionView(session: session);
           }
           return _ActiveSessionView(session: session);
         },
@@ -94,7 +91,7 @@ class StockPage extends ConsumerWidget {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Encerrar dia?'),
         content: const Text(
-          'O estoque de hoje será fechado. Você poderá ver o resumo mas não poderá mais editar as quantidades.',
+          'O estoque atual será encerrado. Você poderá iniciar um novo dia quando quiser.',
         ),
         actions: [
           TextButton(
@@ -317,67 +314,6 @@ class _ActiveSessionView extends ConsumerWidget {
                     );
                   },
                 ),
-        ),
-      ],
-    );
-  }
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Closed session view
-// ────────────────────────────────────────────────────────────────────────────
-
-class _ClosedSessionView extends StatelessWidget {
-  final StockSessionEntity session;
-  const _ClosedSessionView({required this.session});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.textSecondary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-                color: AppColors.textSecondary.withValues(alpha: 0.2)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.lock_outline,
-                  color: AppColors.textSecondary, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Dia encerrado — apenas consulta',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            itemCount: session.entries.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final e = session.entries[index];
-              return Opacity(
-                opacity: 0.6,
-                child: _StockEntryCard(
-                  entry: e,
-                  readOnly: true,
-                  onQuantityChanged: (_) {},
-                ),
-              );
-            },
-          ),
         ),
       ],
     );

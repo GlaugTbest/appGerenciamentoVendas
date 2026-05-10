@@ -215,7 +215,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
         ref.watch(stockSessionProvider).valueOrNull;
     final hasActiveStock = stockSession != null &&
         stockSession.isActive &&
-        stockSession.isToday &&
         stockSession.entries.isNotEmpty;
 
     return Scaffold(

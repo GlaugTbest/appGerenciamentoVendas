@@ -58,7 +58,7 @@ class OrdersController extends AsyncNotifier<List<OrderEntity>> {
     // Subtract sold quantities from active stock session
     if (stockItems != null && stockItems.isNotEmpty) {
       final session = ref.read(stockSessionProvider).valueOrNull;
-      if (session != null && session.isActive && session.isToday) {
+      if (session != null && session.isActive) {
         final notifier = ref.read(stockSessionProvider.notifier);
         for (final item in stockItems) {
           final idx = session.entries

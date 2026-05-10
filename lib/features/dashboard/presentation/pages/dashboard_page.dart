@@ -414,9 +414,9 @@ class _StockOverviewSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasSession = session != null && session!.isToday;
+    final hasSession = session != null;
     final isActive = hasSession && session!.isActive;
-    final hasAlerts = hasSession && session!.alertCount > 0;
+    final hasAlerts = isActive && session!.alertCount > 0;
 
     return Container(
       decoration: BoxDecoration(

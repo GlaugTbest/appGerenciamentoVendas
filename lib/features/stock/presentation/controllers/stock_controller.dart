@@ -13,7 +13,7 @@ final stockLocalDatasourceProvider = Provider<StockLocalDatasource>((ref) {
   return StockLocalDatasource(prefs);
 });
 
-// ── Today's session ──────────────────────────────────────────────────────────
+// ── Active session ───────────────────────────────────────────────────────────
 
 final stockSessionProvider =
     AsyncNotifierProvider<StockSessionNotifier, StockSessionEntity?>(
@@ -26,19 +26,24 @@ class StockSessionNotifier extends AsyncNotifier<StockSessionEntity?> {
   @override
   Future<StockSessionEntity?> build() async {
     _ds = ref.watch(stockLocalDatasourceProvider);
-    return _ds.getTodaySession();
+    return _ds.getActiveSession();
   }
 
-  /// Starts the day with the selected product/quantity pairs.
+  /// Starts a new day. Only one active session is allowed at a time.
   Future<String?> startDay(
     List<({StockProductEntity product, int quantity})> selections,
   ) async {
     if (selections.isEmpty) return 'Selecione ao menos um produto';
+
+    // Block if there is already an active session
+    if (state.valueOrNull != null) {
+      return 'Encerre o dia atual antes de iniciar um novo';
+    }
+
     state = const AsyncLoading();
     try {
       const uuid = Uuid();
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
 
       final entries = selections
           .map(
@@ -55,19 +60,13 @@ class StockSessionNotifier extends AsyncNotifier<StockSessionEntity?> {
 
       final session = StockSessionEntity(
         id: uuid.v4(),
-        date: today,
+        date: now,
         isActive: true,
         entries: entries,
         createdAt: now,
       );
 
       final sessions = _ds.getSessions();
-      sessions.removeWhere(
-        (s) =>
-            s.date.year == today.year &&
-            s.date.month == today.month &&
-            s.date.day == today.day,
-      );
       sessions.add(session);
       await _ds.saveSessions(sessions);
 
@@ -138,13 +137,14 @@ class StockSessionNotifier extends AsyncNotifier<StockSessionEntity?> {
     return null;
   }
 
-  /// Closes the current day session.
+  /// Closes the current day session. After this, a new day can be started.
   Future<void> closeDay() async {
     final current = state.valueOrNull;
     if (current == null) return;
     final closed = current.copyWith(isActive: false);
     await _persistSession(closed);
-    state = AsyncData(closed);
+    // Null = no active session → allows starting a new day immediately
+    state = const AsyncData(null);
   }
 
   Future<void> _persistSession(StockSessionEntity session) async {
@@ -208,10 +208,12 @@ class StockCatalogNotifier extends AsyncNotifier<List<StockProductEntity>> {
 
 // ── Derived providers ────────────────────────────────────────────────────────
 
-/// Last session products for suggestions when starting a new day.
+/// Most recent closed session — used for product suggestions when starting a new day.
+/// Re-evaluates whenever the active session changes (e.g. after closeDay).
 final lastSessionProvider = Provider<StockSessionEntity?>((ref) {
-  final ds = ref.watch(stockLocalDatasourceProvider);
-  return ds.getLastSession();
+  ref.watch(stockSessionProvider); // re-eval when session state changes
+  final ds = ref.read(stockLocalDatasourceProvider);
+  return ds.getLastClosedSession();
 });
 
 /// Whether today's stock has any low/empty items.

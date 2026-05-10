@@ -48,8 +48,9 @@ class StockLocalDatasource {
 
   Future<void> saveSessions(List<StockSessionEntity> sessions) async {
     final cutoff = DateTime.now().subtract(const Duration(days: 30));
+    // Always keep active sessions, prune only old closed ones
     final filtered = sessions
-        .where((s) => s.date.isAfter(cutoff) || s.isToday)
+        .where((s) => s.isActive || s.date.isAfter(cutoff))
         .toList();
     await prefs.setString(
       _sessionsKey,
@@ -57,33 +58,21 @@ class StockLocalDatasource {
     );
   }
 
-  StockSessionEntity? getTodaySession() {
+  /// Returns the currently active session (regardless of date).
+  StockSessionEntity? getActiveSession() {
     final sessions = getSessions();
-    final now = DateTime.now();
     try {
-      return sessions.firstWhere(
-        (s) =>
-            s.date.year == now.year &&
-            s.date.month == now.month &&
-            s.date.day == now.day,
-      );
+      return sessions.firstWhere((s) => s.isActive);
     } catch (_) {
       return null;
     }
   }
 
-  /// Returns the most recent past session (yesterday or earlier) for product suggestions.
-  StockSessionEntity? getLastSession() {
-    final sessions = getSessions();
-    final now = DateTime.now();
-    final past = sessions
-        .where((s) =>
-            !(s.date.year == now.year &&
-                s.date.month == now.month &&
-                s.date.day == now.day))
-        .toList();
-    if (past.isEmpty) return null;
-    past.sort((a, b) => b.date.compareTo(a.date));
-    return past.first;
+  /// Returns the most recent closed session for product suggestions.
+  StockSessionEntity? getLastClosedSession() {
+    final closed = getSessions().where((s) => !s.isActive).toList();
+    if (closed.isEmpty) return null;
+    closed.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return closed.first;
   }
 }
