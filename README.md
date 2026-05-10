@@ -111,3 +111,10 @@ keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -sto
 - PIX integration uses the Mercado Pago API. In production mode a real payment is created and the app polls for status every 5 seconds. In development mode a static QR code image (`assets/images/pix_qrcode.png`) is displayed instead.
 - The app targets Android only. Google Sign-In is guarded against web and desktop platforms at runtime.
 - Hive adapters (`order_model.g.dart`, `expense_model.g.dart`) are committed intentionally because `hive_generator` conflicts with `riverpod_generator` on the `analyzer` version constraint.
+
+
+## AI-Assisted Development
+
+Parts of the development process were supported by the use of Anthropic's Claude Sonnet 4.6 as an AI-assisted programming tool. The model was used under direct supervision of the development team to support tasks such as code generation, refactoring, debugging assistance, architectural suggestions, and technical documentation.
+
+All architectural decisions, validations, integrations, and final implementations were reviewed, adapted, and approved by the project developers.
